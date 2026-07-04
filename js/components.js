@@ -234,7 +234,7 @@ const UI = (() => {
         <div class="profile-section">
           <h4>Internship Details</h4>
           <div class="profile-field"><span class="field-label">Domain</span><span class="field-value">${intern.domain}</span></div>
-          <div class="profile-field"><span class="field-label">Duration</span><span class="field-value">${intern.durationMonths} months</span></div>
+          <div class="profile-field"><span class="field-label">Duration</span><span class="field-value">${intern.durationWeeks ? intern.durationWeeks + ' Weeks' : (intern.durationMonths ? intern.durationMonths + ' months' : '—')}</span></div>
           <div class="profile-field"><span class="field-label">Start Date</span><span class="field-value">${IMS.formatDate(intern.startDate)}</span></div>
           <div class="profile-field"><span class="field-label">End Date</span><span class="field-value">${IMS.formatDate(intern.endDate)}</span></div>
           <div class="profile-field"><span class="field-label">Mode</span><span class="field-value">${intern.mode.replace('_', ' ')}</span></div>
@@ -253,6 +253,9 @@ const UI = (() => {
           <div class="profile-field"><span class="field-label">Deliverables</span><span class="field-value">${project.deliverables}</span></div>
           <div class="profile-field"><span class="field-label">Deadline</span><span class="field-value">${IMS.formatDate(project.deadline)}</span></div>
           ${project.completionDate ? `<div class="profile-field"><span class="field-label">Completed On</span><span class="field-value">${IMS.formatDate(project.completionDate)}</span></div>` : ''}
+          ${project.mentorRemarks ? `<div class="profile-field"><span class="field-label">Mentor Remarks</span><span class="field-value">${project.mentorRemarks}</span></div>` : ''}
+          ${project.projectSubmitted !== undefined ? `<div class="profile-field"><span class="field-label">Project Submitted</span><span class="field-value">${project.projectSubmitted ? '<span class="badge badge-completed">Yes</span>' : '<span class="badge badge-rejected">No</span>'}</span></div>` : ''}
+          ${project.attendancePercentage !== undefined ? `<div class="profile-field"><span class="field-label">Attendance</span><span class="field-value">${project.attendancePercentage}%</span></div>` : ''}
         </div>`;
     }
 
@@ -263,6 +266,7 @@ const UI = (() => {
           <div class="profile-field"><span class="field-label">Certificate ID</span><span class="field-value">${cert.secureHash}</span></div>
           <div class="profile-field"><span class="field-label">Issued On</span><span class="field-value">${IMS.formatDate(cert.issuedAt)}</span></div>
           <div class="profile-field"><span class="field-label">Status</span><span class="field-value"><span class="badge badge-issued">Issued</span></span></div>
+          ${cert.hrRemarks ? `<div class="profile-field"><span class="field-label">HR Remarks</span><span class="field-value">${cert.hrRemarks}</span></div>` : ''}
         </div>`;
     }
 

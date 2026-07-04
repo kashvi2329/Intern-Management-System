@@ -197,6 +197,7 @@ const App = (() => {
           </button>
           <button class="sidebar-link ${currentPage === 'hr-completed' ? 'active' : ''}" onclick="App.navigate('hr-completed')">
             <span class="link-icon">✅</span> Completed
+            ${a.pendingCerts > 0 ? `<span class="link-badge">${a.pendingCerts}</span>` : ''}
           </button>
           <button class="sidebar-link ${currentPage === 'hr-certificates' ? 'active' : ''}" onclick="App.navigate('hr-certificates')">
             <span class="link-icon">📜</span> Issued Certificates
@@ -469,7 +470,8 @@ const App = (() => {
       <div class="form-row">
         <div class="form-group">
           <label>Phone Number *</label>
-          <input type="tel" class="form-control" id="intern-phone" placeholder="+91 XXXXX XXXXX">
+          <input type="tel" class="form-control" id="intern-phone" placeholder="Enter 10-digit number" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onblur="App.validatePhone()">
+          <div class="form-hint" id="phone-hint" style="display:none;color:var(--danger);font-size:var(--text-xs);margin-top:4px;">Phone number must be exactly 10 digits</div>
         </div>
         <div class="form-group">
           <label>Email Address *</label>
@@ -513,33 +515,27 @@ const App = (() => {
   }
 
   function renderWizardStep3() {
+    const domainOptions = IMS.customDomains.map(d => `<option value="${d}">${d}</option>`).join('');
     return `
       <div class="form-row">
         <div class="form-group">
           <label>Domain *</label>
-          <select class="form-control" id="intern-domain">
+          <select class="form-control" id="intern-domain" onchange="App.handleDomainChange()">
             <option value="">Select domain</option>
-            <option>Frontend Development</option>
-            <option>Backend Development</option>
-            <option>Machine Learning</option>
-            <option>Data Analytics</option>
-            <option>UI/UX Design</option>
-            <option>Cloud Computing</option>
-            <option>DevOps</option>
-            <option>Mobile Development</option>
-            <option>Cybersecurity</option>
+            ${domainOptions}
+            <option value="__ADD_NEW__">➕ Add New...</option>
           </select>
+          <div id="custom-domain-wrapper" style="display:none;margin-top:var(--space-3);">
+            <label style="font-size:var(--text-sm);color:var(--berry-600);font-weight:var(--font-semibold);">New Domain:</label>
+            <input type="text" class="form-control" id="intern-custom-domain" placeholder="Enter custom domain name" style="margin-top:var(--space-1);">
+          </div>
         </div>
         <div class="form-group">
-          <label>Duration (months) *</label>
-          <select class="form-control" id="intern-duration" onchange="App.autoEndDate()">
-            <option value="">Select</option>
-            <option value="1">1 month</option>
-            <option value="2">2 months</option>
-            <option value="3">3 months</option>
-            <option value="4">4 months</option>
-            <option value="6">6 months</option>
-          </select>
+          <label>Duration (Weeks) *</label>
+          <div class="input-icon-wrapper">
+            <input type="number" class="form-control" id="intern-duration" placeholder="e.g. 8" min="1" max="52" oninput="App.autoEndDate(); App.showDurationLabel()" onkeydown="return event.key!=='e' && event.key!=='.' && event.key!=='-'">
+            <span class="duration-unit" id="duration-unit" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:var(--text-sm);color:var(--neutral-400);pointer-events:none;"></span>
+          </div>
         </div>
       </div>
       <div class="form-row">
@@ -616,8 +612,43 @@ const App = (() => {
     const end = document.getElementById('intern-end');
     if (start && dur && end && start.value && dur.value) {
       const d = new Date(start.value);
-      d.setMonth(d.getMonth() + parseInt(dur.value));
+      d.setDate(d.getDate() + parseInt(dur.value) * 7);
       end.value = d.toISOString().split('T')[0];
+    }
+  }
+
+  function validatePhone() {
+    const phone = document.getElementById('intern-phone');
+    const hint = document.getElementById('phone-hint');
+    if (phone && hint) {
+      if (phone.value.length > 0 && phone.value.length !== 10) {
+        hint.style.display = 'block';
+      } else {
+        hint.style.display = 'none';
+      }
+    }
+  }
+
+  function handleDomainChange() {
+    const sel = document.getElementById('intern-domain');
+    const wrapper = document.getElementById('custom-domain-wrapper');
+    if (sel && wrapper) {
+      if (sel.value === '__ADD_NEW__') {
+        wrapper.style.display = 'block';
+        const inp = document.getElementById('intern-custom-domain');
+        if (inp) inp.focus();
+      } else {
+        wrapper.style.display = 'none';
+      }
+    }
+  }
+
+  function showDurationLabel() {
+    const dur = document.getElementById('intern-duration');
+    const unit = document.getElementById('duration-unit');
+    if (dur && unit) {
+      const v = parseInt(dur.value);
+      unit.textContent = v > 0 ? (v === 1 ? 'Week' : 'Weeks') : '';
     }
   }
 
@@ -640,14 +671,39 @@ const App = (() => {
     saveWizardState();
     const d = wizardData;
 
+    // Handle custom domain
+    let domain = d['intern-domain'];
+    if (domain === '__ADD_NEW__') {
+      domain = (d['intern-custom-domain'] || '').trim();
+      if (!domain) {
+        UI.showToast('error', 'Missing Domain', 'Please enter a custom domain name.');
+        return;
+      }
+      IMS.addCustomDomain(domain);
+    }
+
     // Validation
     const required = ['intern-name', 'intern-dob', 'intern-gender', 'intern-phone', 'intern-email',
                        'intern-address', 'intern-college', 'intern-university', 'intern-degree',
-                       'intern-branch', 'intern-gradyear', 'intern-domain', 'intern-duration',
+                       'intern-branch', 'intern-gradyear', 'intern-duration',
                        'intern-start', 'intern-mode'];
     const missing = required.filter(k => !d[k]);
-    if (missing.length > 0) {
+    if (missing.length > 0 || !domain) {
       UI.showToast('error', 'Missing Fields', 'Please fill all required fields before saving.');
+      return;
+    }
+
+    // Phone validation
+    const phone = d['intern-phone'];
+    if (phone.length !== 10 || !/^\d{10}$/.test(phone)) {
+      UI.showToast('error', 'Invalid Phone', 'Phone number must be exactly 10 digits.');
+      return;
+    }
+
+    // Duration validation
+    const weeks = parseInt(d['intern-duration']);
+    if (!weeks || weeks < 1 || weeks > 52 || !Number.isInteger(weeks)) {
+      UI.showToast('error', 'Invalid Duration', 'Duration must be a positive whole number of weeks (1–52).');
       return;
     }
 
@@ -664,7 +720,7 @@ const App = (() => {
       phone: d['intern-phone'], email: d['intern-email'], address: d['intern-address'],
       college: d['intern-college'], university: d['intern-university'], degree: d['intern-degree'],
       branch: d['intern-branch'], gradYear: parseInt(d['intern-gradyear']),
-      domain: d['intern-domain'], durationMonths: parseInt(d['intern-duration']),
+      domain: domain, durationWeeks: weeks,
       startDate: d['intern-start'], endDate: d['intern-end'] || '',
       mode: d['intern-mode'], stipend: parseFloat(d['intern-stipend'] || 0),
       remarks: d['intern-remarks'] || ''
@@ -697,7 +753,7 @@ const App = (() => {
               { key: 'college', label: 'College' },
               { key: 'branch', label: 'Branch' },
               { key: 'domain', label: 'Domain' },
-              { key: 'durationMonths', label: 'Duration', render: r => `${r.durationMonths} mo` },
+              { key: 'duration', label: 'Duration', render: r => r.durationWeeks ? `${r.durationWeeks} Weeks` : (r.durationMonths ? `${r.durationMonths} mo` : '—') },
               { key: 'status', label: 'Status', render: r => `<span class="badge ${IMS.statusBadgeClass(r.status)}">${IMS.statusLabel(r.status)}</span>` },
             ],
             rows: pending,
@@ -755,7 +811,7 @@ const App = (() => {
         <div class="form-row">
           <div class="profile-field"><span class="field-label">College</span><span class="field-value">${intern.college}</span></div>
           <div class="profile-field"><span class="field-label">Branch</span><span class="field-value">${intern.branch}</span></div>
-          <div class="profile-field"><span class="field-label">Duration</span><span class="field-value">${intern.durationMonths} months</span></div>
+          <div class="profile-field"><span class="field-label">Duration</span><span class="field-value">${intern.durationWeeks ? intern.durationWeeks + ' Weeks' : intern.durationMonths + ' months'}</span></div>
         </div>
       </div>
       <div class="form-group">
@@ -944,25 +1000,92 @@ const App = (() => {
               { key: 'completion', label: 'Completed On', render: r => { const p = IMS.getProjectByInternId(r.id); return p && p.completionDate ? IMS.formatDate(p.completionDate) : IMS.formatDate(r.endDate); } },
               { key: 'cert', label: 'Certificate', render: r => {
                 const c = IMS.getCertificateByInternId(r.id);
-                return c ? `<span class="badge badge-issued">Issued</span>` : `<button class="btn btn-sm btn-success" onclick="App.generateCert('${r.id}')">📜 Generate</button>`;
+                return c ? `<span class="badge badge-issued">✅ Issued</span>` : `<span class="badge badge-pending">⏳ Pending</span>`;
               }},
             ],
             rows: completed,
             searchable: true,
-            actions: r => `<button class="btn btn-ghost btn-sm" onclick="App.viewProfile('${r.id}')">👁 View</button>`
+            actions: r => {
+              const c = IMS.getCertificateByInternId(r.id);
+              return `
+                <button class="btn btn-ghost btn-sm" onclick="App.viewProfile('${r.id}')">👁 View</button>
+                ${!c ? `<button class="btn btn-success btn-sm" onclick="App.openIssueCertModal('${r.id}')">📜 Issue Certificate</button>` : ''}
+              `;
+            }
           })
       }
+
+      <!-- Issue Certificate Modal -->
+      <div class="modal-overlay" id="issue-cert-modal">
+        <div class="modal modal-lg">
+          <div class="modal-header">
+            <h3>Issue Certificate</h3>
+            <button class="modal-close" onclick="UI.closeModal('issue-cert-modal')">✕</button>
+          </div>
+          <div class="modal-body" id="issue-cert-modal-body"></div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="UI.closeModal('issue-cert-modal')">Cancel</button>
+            <button class="btn btn-success" onclick="App.confirmIssueCert()">📜 Issue Certificate</button>
+          </div>
+        </div>
+      </div>
     `;
   }
 
-  function generateCert(internId) {
-    const cert = IMS.generateCertificate(internId);
+  let selectedCertIntern = null;
+
+  function openIssueCertModal(internId) {
+    selectedCertIntern = internId;
+    const intern = IMS.getInternById(internId);
+    const project = IMS.getProjectByInternId(internId);
+    if (!intern) return;
+
+    const body = document.getElementById('issue-cert-modal-body');
+    if (!body) return;
+
+    body.innerHTML = `
+      <div style="margin-bottom:var(--space-6);">
+        <div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-5);">
+          <div class="table-avatar" style="width:48px;height:48px;font-size:var(--text-base);">${IMS.getInitials(intern.name)}</div>
+          <div>
+            <div style="font-weight:var(--font-semibold);color:var(--neutral-800);">${intern.name}</div>
+            <div style="font-size:var(--text-sm);color:var(--neutral-500);">${intern.id} • ${intern.domain}</div>
+          </div>
+        </div>
+
+        <div style="background:var(--neutral-50);border-radius:var(--radius-lg);padding:var(--space-5);margin-bottom:var(--space-5);">
+          <h4 style="font-size:var(--text-sm);color:var(--neutral-600);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:var(--space-3);">Mentor Completion Details</h4>
+          <div class="profile-field"><span class="field-label">Mentor Remarks</span><span class="field-value">${project && project.mentorRemarks ? project.mentorRemarks : '<em style="color:var(--neutral-400);">No remarks provided</em>'}</span></div>
+          <div class="profile-field"><span class="field-label">Project Submitted</span><span class="field-value">${project && project.projectSubmitted !== undefined ? (project.projectSubmitted ? '<span class="badge badge-completed">Yes</span>' : '<span class="badge badge-rejected">No</span>') : '<em style="color:var(--neutral-400);">Not specified</em>'}</span></div>
+          <div class="profile-field"><span class="field-label">Attendance</span><span class="field-value">${project && project.attendancePercentage !== undefined ? project.attendancePercentage + '%' : '<em style="color:var(--neutral-400);">Not recorded</em>'}</span></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>HR Final Remarks *</label>
+        <textarea class="form-control" id="cert-hr-remarks" placeholder="Add your evaluation and final remarks before issuing the certificate" rows="4"></textarea>
+      </div>
+    `;
+    UI.openModal('issue-cert-modal');
+  }
+
+  function confirmIssueCert() {
+    const remarks = document.getElementById('cert-hr-remarks');
+    const hrRemarks = remarks ? remarks.value.trim() : '';
+
+    const cert = IMS.generateCertificate(selectedCertIntern, hrRemarks);
     if (cert) {
-      UI.showToast('success', 'Certificate Generated!', `Certificate ID: ${cert.secureHash}`);
+      UI.closeModal('issue-cert-modal');
+      UI.showToast('success', 'Certificate Issued!', `Certificate ID: ${cert.secureHash}`);
       render();
     } else {
       UI.showToast('warning', 'Already Issued', 'A certificate has already been generated for this intern.');
     }
+  }
+
+  function generateCert(internId) {
+    // Legacy fallback — redirects to the new modal
+    openIssueCertModal(internId);
   }
 
   // ── Certificates ──
@@ -1153,7 +1276,7 @@ const App = (() => {
                 <div class="cert-card-body">
                   <div class="profile-field"><span class="field-label">Domain</span><span class="field-value">${intern.domain}</span></div>
                   <div class="profile-field"><span class="field-label">College</span><span class="field-value">${intern.college}</span></div>
-                  <div class="profile-field"><span class="field-label">Duration</span><span class="field-value">${intern.durationMonths} months (${IMS.formatDate(intern.startDate)} — ${IMS.formatDate(intern.endDate)})</span></div>
+                  <div class="profile-field"><span class="field-label">Duration</span><span class="field-value">${intern.durationWeeks ? intern.durationWeeks + ' Weeks' : intern.durationMonths + ' months'} (${IMS.formatDate(intern.startDate)} — ${IMS.formatDate(intern.endDate)})</span></div>
                   <div class="profile-field"><span class="field-label">Mode</span><span class="field-value">${intern.mode.replace('_', ' ')}</span></div>
                 </div>
                 <div class="cert-card-actions">
@@ -1315,21 +1438,115 @@ const App = (() => {
             searchable: true,
             actions: r => `
               <button class="btn btn-ghost btn-sm" onclick="App.viewProfile('${r.id}')">👁 View</button>
-              <button class="btn btn-success btn-sm" onclick="App.completeInternship('${r.id}')">✓ Complete</button>
+              <button class="btn btn-success btn-sm" onclick="App.openCompleteModal('${r.id}')">✓ Complete</button>
             `
           })
       }
+
+      <!-- Complete Internship Modal -->
+      <div class="modal-overlay" id="complete-modal">
+        <div class="modal modal-lg">
+          <div class="modal-header">
+            <h3>Complete Internship</h3>
+            <button class="modal-close" onclick="UI.closeModal('complete-modal')">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="complete-modal-intern-info"></div>
+            <div class="form-group">
+              <label>Mentor Remarks *</label>
+              <textarea class="form-control" id="complete-remarks" placeholder="Provide final performance feedback for this intern" rows="4" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Project Submitted *</label>
+              <div style="display:flex;gap:var(--space-4);margin-top:var(--space-2);">
+                <label class="radio-label" style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);border:1px solid var(--neutral-200);transition:all 0.2s;">
+                  <input type="radio" name="project-submitted" value="yes" required style="accent-color:var(--berry-600);">
+                  <span>✅ Yes</span>
+                </label>
+                <label class="radio-label" style="display:flex;align-items:center;gap:var(--space-2);cursor:pointer;padding:var(--space-2) var(--space-4);border-radius:var(--radius-md);border:1px solid var(--neutral-200);transition:all 0.2s;">
+                  <input type="radio" name="project-submitted" value="no" style="accent-color:var(--berry-600);">
+                  <span>❌ No</span>
+                </label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Attendance Percentage *</label>
+              <div class="input-icon-wrapper">
+                <input type="number" class="form-control" id="complete-attendance" placeholder="e.g. 85" min="0" max="100" oninput="if(this.value>100)this.value=100;if(this.value<0)this.value=0;">
+                <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:var(--text-sm);color:var(--neutral-400);pointer-events:none;">%</span>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="UI.closeModal('complete-modal')">Cancel</button>
+            <button class="btn btn-success" onclick="App.confirmComplete()">✓ Complete Internship</button>
+          </div>
+        </div>
+      </div>
     `;
   }
 
-  function completeInternship(internId) {
+  let selectedCompleteIntern = null;
+
+  function openCompleteModal(internId) {
+    selectedCompleteIntern = internId;
     const intern = IMS.getInternById(internId);
     if (!intern) return;
-    if (confirm(`Mark ${intern.name}'s internship as completed?`)) {
-      IMS.completeInternship(internId);
-      UI.showToast('success', 'Internship Completed!', `${intern.name}'s internship has been marked as complete.`);
-      render();
+
+    // Ensure the modal exists first by rendering
+    const infoEl = document.getElementById('complete-modal-intern-info');
+    if (infoEl) {
+      infoEl.innerHTML = `
+        <div style="display:flex;align-items:center;gap:var(--space-4);margin-bottom:var(--space-5);padding:var(--space-4);background:var(--neutral-50);border-radius:var(--radius-lg);">
+          <div class="table-avatar" style="width:48px;height:48px;font-size:var(--text-base);">${IMS.getInitials(intern.name)}</div>
+          <div>
+            <div style="font-weight:var(--font-semibold);color:var(--neutral-800);">${intern.name}</div>
+            <div style="font-size:var(--text-sm);color:var(--neutral-500);">${intern.id} • ${intern.domain}</div>
+          </div>
+        </div>
+      `;
     }
+    UI.openModal('complete-modal');
+  }
+
+  function confirmComplete() {
+    const remarks = document.getElementById('complete-remarks');
+    const attendance = document.getElementById('complete-attendance');
+    const projectRadio = document.querySelector('input[name="project-submitted"]:checked');
+
+    if (!remarks || !remarks.value.trim()) {
+      UI.showToast('error', 'Remarks Required', 'Please provide mentor remarks.');
+      return;
+    }
+    if (!projectRadio) {
+      UI.showToast('error', 'Project Status Required', 'Please select whether the project was submitted.');
+      return;
+    }
+    if (!attendance || attendance.value === '' || isNaN(attendance.value)) {
+      UI.showToast('error', 'Attendance Required', 'Please enter the attendance percentage.');
+      return;
+    }
+    const attVal = parseFloat(attendance.value);
+    if (attVal < 0 || attVal > 100) {
+      UI.showToast('error', 'Invalid Attendance', 'Attendance must be between 0 and 100.');
+      return;
+    }
+
+    IMS.completeInternship(selectedCompleteIntern, {
+      mentorRemarks: remarks.value.trim(),
+      projectSubmitted: projectRadio.value === 'yes',
+      attendancePercentage: attVal
+    });
+
+    UI.closeModal('complete-modal');
+    const intern = IMS.getInternById(selectedCompleteIntern);
+    UI.showToast('success', 'Internship Completed!', `${intern ? intern.name + "'s" : 'The'} internship has been marked as complete.`);
+    render();
+  }
+
+  // Legacy completeInternship redirects to modal
+  function completeInternship(internId) {
+    openCompleteModal(internId);
   }
 
   // ── Mentor Completed ──
@@ -1370,11 +1587,13 @@ const App = (() => {
     navigate, render,
     setLoginRole, fillDemo, togglePassword, handleLogin, handleLogout,
     wizardNext, wizardPrev, autoEndDate, handlePhotoUpload, submitIntern,
+    validatePhone, handleDomainChange, showDurationLabel,
     openAssignModal, confirmAssign, viewProfile,
     openReassignModal, confirmReassign,
     generateCert, previewCert, downloadCert, emailCert,
+    openIssueCertModal, confirmIssueCert,
     openAcceptModal, openRejectModal, confirmAccept, confirmReject,
-    completeInternship,
+    completeInternship, openCompleteModal, confirmComplete,
   };
 })();
 

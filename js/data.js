@@ -17,6 +17,21 @@ const IMS = (() => {
     { id: 'm3', userId: 'u4', name: 'Rajesh Kumar', department: 'Design', maxLoad: 3 },
   ];
 
+  // ── Custom Domains Registry ──
+  const customDomains = [
+    'Frontend Development', 'Backend Development', 'Machine Learning',
+    'Data Analytics', 'UI/UX Design', 'Cloud Computing', 'DevOps',
+    'Mobile Development', 'Cybersecurity', 'Web Development',
+    'Cyber Security', 'Data Science', 'AI/ML'
+  ];
+
+  function addCustomDomain(domain) {
+    const trimmed = domain.trim();
+    if (trimmed && !customDomains.find(d => d.toLowerCase() === trimmed.toLowerCase())) {
+      customDomains.push(trimmed);
+    }
+  }
+
   // ── Interns ──
   let nextInternNum = 9;
   const interns = [
@@ -24,7 +39,7 @@ const IMS = (() => {
       id: 'INT-2026-0001', name: 'Aisha Patel', dob: '2003-05-12', gender: 'Female',
       phone: '+91 98765 43210', email: 'aisha.p@gmail.com', address: '42 MG Road, Bangalore',
       college: 'RVCE Bangalore', university: 'VTU', degree: 'B.Tech', branch: 'Computer Science', gradYear: 2026,
-      domain: 'Frontend Development', durationMonths: 3, startDate: '2026-06-01', endDate: '2026-08-31',
+      domain: 'Frontend Development', durationWeeks: 12, startDate: '2026-06-01', endDate: '2026-08-31',
       mode: 'HYBRID', stipend: 15000, remarks: 'Strong React portfolio',
       status: 'ONGOING', mentorId: 'm1', photoUrl: ''
     },
@@ -32,7 +47,7 @@ const IMS = (() => {
       id: 'INT-2026-0002', name: 'Rohan Gupta', dob: '2002-11-30', gender: 'Male',
       phone: '+91 87654 32109', email: 'rohan.g@gmail.com', address: '15 Park Street, Kolkata',
       college: 'Jadavpur University', university: 'JU', degree: 'B.Tech', branch: 'IT', gradYear: 2025,
-      domain: 'Backend Development', durationMonths: 6, startDate: '2026-04-01', endDate: '2026-09-30',
+      domain: 'Backend Development', durationWeeks: 24, startDate: '2026-04-01', endDate: '2026-09-30',
       mode: 'REMOTE', stipend: 20000, remarks: '',
       status: 'ONGOING', mentorId: 'm1', photoUrl: ''
     },
@@ -40,7 +55,7 @@ const IMS = (() => {
       id: 'INT-2026-0003', name: 'Sneha Reddy', dob: '2003-08-22', gender: 'Female',
       phone: '+91 76543 21098', email: 'sneha.r@gmail.com', address: '88 Hitech City, Hyderabad',
       college: 'CBIT Hyderabad', university: 'OU', degree: 'B.Tech', branch: 'ECE', gradYear: 2026,
-      domain: 'Machine Learning', durationMonths: 3, startDate: '2026-06-15', endDate: '2026-09-15',
+      domain: 'Machine Learning', durationWeeks: 12, startDate: '2026-06-15', endDate: '2026-09-15',
       mode: 'ON_SITE', stipend: 18000, remarks: 'Published ML paper',
       status: 'ASSIGNED', mentorId: 'm2', photoUrl: ''
     },
@@ -48,7 +63,7 @@ const IMS = (() => {
       id: 'INT-2026-0004', name: 'Vikram Singh', dob: '2002-03-18', gender: 'Male',
       phone: '+91 65432 10987', email: 'vikram.s@gmail.com', address: '7 Civil Lines, Delhi',
       college: 'DTU Delhi', university: 'DTU', degree: 'B.Tech', branch: 'Computer Science', gradYear: 2025,
-      domain: 'UI/UX Design', durationMonths: 2, startDate: '2026-07-01', endDate: '2026-08-31',
+      domain: 'UI/UX Design', durationWeeks: 8, startDate: '2026-07-01', endDate: '2026-08-31',
       mode: 'HYBRID', stipend: 12000, remarks: '',
       status: 'PENDING_ASSIGNMENT', mentorId: null, photoUrl: ''
     },
@@ -56,7 +71,7 @@ const IMS = (() => {
       id: 'INT-2026-0005', name: 'Meera Nair', dob: '2003-01-05', gender: 'Female',
       phone: '+91 54321 09876', email: 'meera.n@gmail.com', address: '23 Marine Drive, Kochi',
       college: 'NIT Calicut', university: 'NIT', degree: 'B.Tech', branch: 'CSE', gradYear: 2026,
-      domain: 'Cloud Computing', durationMonths: 4, startDate: '2026-05-01', endDate: '2026-08-31',
+      domain: 'Cloud Computing', durationWeeks: 16, startDate: '2026-05-01', endDate: '2026-08-31',
       mode: 'REMOTE', stipend: 22000, remarks: 'AWS certified',
       status: 'COMPLETED', mentorId: 'm1', photoUrl: ''
     },
@@ -64,7 +79,7 @@ const IMS = (() => {
       id: 'INT-2026-0006', name: 'Aryan Joshi', dob: '2002-09-10', gender: 'Male',
       phone: '+91 43210 98765', email: 'aryan.j@gmail.com', address: '56 FC Road, Pune',
       college: 'COEP Pune', university: 'SPPU', degree: 'B.Tech', branch: 'IT', gradYear: 2025,
-      domain: 'DevOps', durationMonths: 3, startDate: '2026-03-01', endDate: '2026-05-31',
+      domain: 'DevOps', durationWeeks: 12, startDate: '2026-03-01', endDate: '2026-05-31',
       mode: 'ON_SITE', stipend: 25000, remarks: 'Docker & Kubernetes experience',
       status: 'COMPLETED', mentorId: 'm2', photoUrl: ''
     },
@@ -72,7 +87,7 @@ const IMS = (() => {
       id: 'INT-2026-0007', name: 'Divya Kapoor', dob: '2003-07-28', gender: 'Female',
       phone: '+91 32109 87654', email: 'divya.k@gmail.com', address: '12 Sector 17, Chandigarh',
       college: 'PEC Chandigarh', university: 'PU', degree: 'B.Tech', branch: 'CSE', gradYear: 2026,
-      domain: 'Data Analytics', durationMonths: 3, startDate: '2026-06-01', endDate: '2026-08-31',
+      domain: 'Data Analytics', durationWeeks: 12, startDate: '2026-06-01', endDate: '2026-08-31',
       mode: 'HYBRID', stipend: 16000, remarks: '',
       status: 'PENDING_ASSIGNMENT', mentorId: null, photoUrl: ''
     },
@@ -80,7 +95,7 @@ const IMS = (() => {
       id: 'INT-2026-0008', name: 'Karthik Iyer', dob: '2002-12-15', gender: 'Male',
       phone: '+91 21098 76543', email: 'karthik.i@gmail.com', address: '34 Anna Nagar, Chennai',
       college: 'SSN College', university: 'Anna University', degree: 'B.Tech', branch: 'CSE', gradYear: 2025,
-      domain: 'Mobile Development', durationMonths: 6, startDate: '2026-04-15', endDate: '2026-10-15',
+      domain: 'Mobile Development', durationWeeks: 24, startDate: '2026-04-15', endDate: '2026-10-15',
       mode: 'REMOTE', stipend: 20000, remarks: 'Flutter experience',
       status: 'ONGOING', mentorId: 'm3', photoUrl: ''
     }
@@ -120,14 +135,18 @@ const IMS = (() => {
       title: 'Cloud Infrastructure Automation', description: 'Automate deployment pipelines using AWS services',
       technologies: ['AWS', 'Terraform', 'Python', 'GitHub Actions'],
       deliverables: 'IaC templates, CI/CD pipeline, monitoring dashboards',
-      deadline: '2026-08-20', notes: 'Use company AWS sandbox account', completionDate: '2026-08-28'
+      deadline: '2026-08-20', notes: 'Use company AWS sandbox account', completionDate: '2026-08-28',
+      mentorRemarks: 'Excellent work on infrastructure automation. Demonstrated strong understanding of IaC principles.',
+      projectSubmitted: true, attendancePercentage: 92
     },
     {
       id: 'p6', internId: 'INT-2026-0006', mentorId: 'm2',
       title: 'ML Pipeline Orchestration', description: 'Design and implement ML training pipeline orchestration',
       technologies: ['Python', 'Airflow', 'MLflow', 'Docker'],
       deliverables: 'Automated training pipeline, model registry integration',
-      deadline: '2026-05-25', notes: '', completionDate: '2026-05-30'
+      deadline: '2026-05-25', notes: '', completionDate: '2026-05-30',
+      mentorRemarks: 'Good technical skills. Successfully delivered the ML pipeline with quality documentation.',
+      projectSubmitted: true, attendancePercentage: 88
     },
     {
       id: 'p8', internId: 'INT-2026-0008', mentorId: 'm3',
@@ -140,8 +159,8 @@ const IMS = (() => {
 
   // ── Certificates ──
   const certificates = [
-    { id: 'c1', internId: 'INT-2026-0005', issuedAt: '2026-09-01', secureHash: 'a3f8c2e1d4b5', status: 'ISSUED' },
-    { id: 'c2', internId: 'INT-2026-0006', issuedAt: '2026-06-05', secureHash: 'b7d9e3f2a6c4', status: 'ISSUED' },
+    { id: 'c1', internId: 'INT-2026-0005', issuedAt: '2026-09-01', secureHash: 'a3f8c2e1d4b5', status: 'ISSUED', hrRemarks: 'Outstanding contribution to cloud infrastructure. Highly recommended for future opportunities.' },
+    { id: 'c2', internId: 'INT-2026-0006', issuedAt: '2026-06-05', secureHash: 'b7d9e3f2a6c4', status: 'ISSUED', hrRemarks: 'Solid performance in ML engineering. Demonstrated good teamwork and technical depth.' },
   ];
 
   // ── Session State ──
@@ -186,6 +205,7 @@ const IMS = (() => {
       completed: interns.filter(i => i.status === 'COMPLETED').length,
       rejected: assignmentHistory.filter(h => h.status === 'REJECTED').length,
       certsIssued: certificates.length,
+      pendingCerts: interns.filter(i => i.status === 'COMPLETED' && !certificates.find(c => c.internId === i.id)).length,
     };
   }
 
@@ -271,22 +291,30 @@ const IMS = (() => {
     return true;
   }
 
-  function completeInternship(internId) {
+  function completeInternship(internId, completionData) {
     const intern = getInternById(internId);
     if (!intern) return false;
     intern.status = 'COMPLETED';
     const proj = getProjectByInternId(internId);
-    if (proj) proj.completionDate = new Date().toISOString().split('T')[0];
+    if (proj) {
+      proj.completionDate = new Date().toISOString().split('T')[0];
+      if (completionData) {
+        proj.mentorRemarks = completionData.mentorRemarks || '';
+        proj.projectSubmitted = completionData.projectSubmitted;
+        proj.attendancePercentage = completionData.attendancePercentage;
+      }
+    }
     return true;
   }
 
-  function generateCertificate(internId) {
+  function generateCertificate(internId, hrRemarks) {
     if (getCertificateByInternId(internId)) return false;
     const cert = {
       id: genId(), internId,
       issuedAt: new Date().toISOString().split('T')[0],
       secureHash: Math.random().toString(36).substr(2, 12),
-      status: 'ISSUED'
+      status: 'ISSUED',
+      hrRemarks: hrRemarks || ''
     };
     certificates.push(cert);
     return cert;
@@ -294,10 +322,11 @@ const IMS = (() => {
 
   // ── Public API ──
   return {
-    users, mentors, interns, assignmentHistory, projects, certificates,
+    users, mentors, interns, assignmentHistory, projects, certificates, customDomains,
     get currentUser() { return currentUser; },
     login, logout,
     addIntern, assignMentor, reassignMentor, acceptIntern, rejectIntern, completeInternship, generateCertificate,
+    addCustomDomain,
     getMentorById, getMentorByUserId, getInternById, getProjectByInternId, getCertificateByInternId,
     getHRAnalytics, getMentorAnalytics,
     getInitials, formatDate, statusLabel, statusBadgeClass, genId
